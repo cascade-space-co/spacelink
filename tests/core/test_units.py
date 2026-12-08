@@ -14,6 +14,7 @@ from spacelink.core.units import (
     Dimensionless,
     Frequency,
     Power,
+    Pressure,
     Temperature,
     enforce_units,
     frequency,
@@ -133,6 +134,64 @@ def test_custom_units_exist():
     assert hasattr(u, "dBm")
     assert hasattr(u, "dBK")
     assert hasattr(u, "dimensionless")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (101325 * u.Pa, 101325 * u.Pa),
+        (1 * u.kPa, 1000 * u.Pa),
+        (1 * u.bar, 1e5 * u.Pa),
+        (1 * u.hPa, 100 * u.Pa),
+        (1 * u.N / u.m**2, 1 * u.Pa),
+        (np.array([1.0, 2.0]) * u.kPa, np.array([1000.0, 2000.0]) * u.Pa),
+    ],
+)
+def test_pressure_conversion(value, expected):
+    """Test that Pressure arguments are converted to pascals."""
+
+    @enforce_units
+    def pressure_function(pressure: Pressure) -> Pressure:
+        assert pressure.unit == u.Pa
+        return pressure
+
+    assert_quantity_allclose(pressure_function(value), expected)
+
+
+@pytest.mark.parametrize(
+    "value, error_type",
+    [
+        (101325, TypeError),
+        (1.0 * u.m, u.UnitConversionError),
+        (1.0 * u.W, u.UnitConversionError),
+        (1.0 * u.dimensionless, u.UnitConversionError),
+    ],
+)
+def test_pressure_invalid_inputs(value, error_type):
+    """Test that Pressure rejects bare numbers and non-pressure units."""
+
+    @enforce_units
+    def pressure_function(pressure: Pressure) -> Pressure:
+        return pressure
+
+    with pytest.raises(error_type):
+        pressure_function(value)
+
+
+def test_pressure_return_units():
+    """Test that Pressure return values must be in pascals."""
+
+    @enforce_units
+    def return_kpa() -> Pressure:
+        return 1.0 * u.kPa
+
+    original_value = units._RETURN_UNITS_CHECK_ENABLED
+    try:
+        units._RETURN_UNITS_CHECK_ENABLED = True
+        with pytest.raises(u.UnitConversionError):
+            return_kpa()
+    finally:
+        units._RETURN_UNITS_CHECK_ENABLED = original_value
 
 
 class TestEnforceUnitsArgs:

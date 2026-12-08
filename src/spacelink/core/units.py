@@ -113,6 +113,7 @@ DecibelHertz = Annotated[Quantity, u.dB(u.Hz)]
 Angle = Annotated[Quantity, u.rad]
 SolidAngle = Annotated[Quantity, u.sr]
 Time = Annotated[Quantity, u.s]
+Pressure = Annotated[Quantity, u.Pa]
 
 # Module-level flag to enable return unit checking (for tests)
 _RETURN_UNITS_CHECK_ENABLED = False
